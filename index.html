@@ -2,13 +2,9 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cat Runner - Mèo Cam Phiêu Lưu</title>
     <!-- Font tiếng Việt đáng yêu -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -56,27 +52,68 @@
             0%, 100% { transform: translateY(0px) rotate(-1deg); }
             50% { transform: translateY(-6px) rotate(1deg); }
         }
-        .float-anim {
-            animation: floatTitle 3s ease-in-out infinite;
+        .float-anim { animation: floatTitle 3s ease-in-out infinite; }
+        html { width:100%; height:100%; min-height:100%; -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+        body {
+            width:100%; height:100vh; height:100dvh; min-height:0; margin:0;
+            padding-top:max(8px,env(safe-area-inset-top));
+            padding-right:max(10px,env(safe-area-inset-right));
+            padding-bottom:max(8px,env(safe-area-inset-bottom));
+            padding-left:max(10px,env(safe-area-inset-left));
+            justify-content:center; overscroll-behavior:none;
+        }
+        #gameShell { width:100%; height:100%; max-height:100%; justify-content:center; gap:clamp(8px,1.5vh,14px); }
+        #gameCanvas { touch-action:none; -webkit-tap-highlight-color:transparent; }
+        button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+        .game-card { width:100%; flex:0 1 auto; }
+        @media (max-width:640px) {
+            body { padding-top:max(6px,env(safe-area-inset-top)); padding-bottom:max(6px,env(safe-area-inset-bottom)); }
+            #gameShell { gap:10px; }
+            #gameHeader { gap:6px; padding-left:2px; padding-right:2px; }
+            #gameHeader .brand-icon { width:34px; height:34px; font-size:18px; }
+            #gameHeader h1 { font-size:clamp(15px,4.4vw,19px); }
+            #gameHeader .brand-subtitle { font-size:9px; }
+            #gameHeader .score-panel { padding:5px 8px; gap:8px; }
+            #gameHeader .score-label { font-size:9px; }
+            #gameHeader .score-value { font-size:clamp(13px,3.8vw,17px); }
+            #gameHeader .header-action { width:36px; height:36px; border-radius:12px; }
+            #gameFrame { width:100%; aspect-ratio:16/9; max-height:min(42dvh,360px); border-radius:18px; }
+            #gameFrame canvas { border-radius:18px; }
+            #touchControls { display:flex; width:100%; gap:10px; margin-top:0; }
+            #touchControls button { min-height:54px; padding:12px 8px; border-radius:16px; font-size:15px; font-weight:900; touch-action:none; user-select:none; -webkit-user-select:none; }
+        }
+        @media (max-height:520px) and (orientation:landscape) {
+            body { padding-top:max(4px,env(safe-area-inset-top)); padding-bottom:max(4px,env(safe-area-inset-bottom)); }
+            #gameShell { max-width:1100px; gap:5px; }
+            #gameHeader { min-height:34px; }
+            #gameHeader .brand-icon { width:30px; height:30px; }
+            #gameFrame { width:min(100%,850px); max-height:58dvh; aspect-ratio:21/9; }
+            #touchControls { display:flex; max-width:600px; gap:12px; }
+            #touchControls button { min-height:42px; padding:7px 10px; }
+            #gameShell > .desktop-help { display:none; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; }
         }
     </style>
+    <link rel="stylesheet" href="./tailwind.css">
 </head>
 <body class="p-3 sm:p-5">
 
     <!-- Khung chứa toàn bộ game -->
-    <div class="w-full max-w-4xl flex flex-col items-center gap-3">
+    <div id="gameShell" class="w-full max-w-4xl flex flex-col items-center gap-3">
         
         <!-- Thanh tiêu đề & Điểm số bên ngoài Canvas -->
-        <div class="w-full flex flex-wrap items-center justify-between gap-2 px-2">
+        <div id="gameHeader" class="w-full flex flex-wrap items-center justify-between gap-2 px-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 bg-orange-400 rounded-2xl flex items-center justify-center shadow-md border-2 border-white text-xl float-anim">
+                <div class="brand-icon w-10 h-10 bg-orange-400 rounded-2xl flex items-center justify-center shadow-md border-2 border-white text-xl float-anim">
                     🐱
                 </div>
                 <div>
                     <h1 class="text-xl sm:text-2xl font-black text-orange-500 tracking-tight leading-none drop-shadow-sm">
                         CAT RUNNER
                     </h1>
-                    <p class="text-[11px] sm:text-xs font-bold text-pink-500 tracking-wide">
+                    <p class="brand-subtitle text-[11px] sm:text-xs font-bold text-pink-500 tracking-wide">
                         Mèo Cam Phiêu Lưu
                     </p>
                 </div>
@@ -84,37 +121,37 @@
 
             <!-- Bảng điểm & Nút chức năng -->
             <div class="flex items-center gap-2 sm:gap-3">
-                <div class="bg-white/90 backdrop-blur px-3 sm:px-4 py-1.5 rounded-2xl border-2 border-pink-200 shadow-sm flex items-center gap-3">
+                <div class="score-panel bg-white/90 backdrop-blur px-3 sm:px-4 py-1.5 rounded-2xl border-2 border-pink-200 shadow-sm flex items-center gap-3">
                     <div class="text-center">
-                        <div class="text-[10px] font-extrabold text-pink-400 uppercase leading-none">Điểm</div>
-                        <div id="scoreDisplay" class="text-base sm:text-xl font-black text-gray-700 tabular-nums leading-tight">00000</div>
+                        <div class="score-label text-[10px] font-extrabold text-pink-400 uppercase leading-none">Điểm</div>
+                        <div id="scoreDisplay" class="score-value text-base sm:text-xl font-black text-gray-700 tabular-nums leading-tight">00000</div>
                     </div>
                     <div class="w-px h-6 bg-pink-100"></div>
                     <div class="text-center">
-                        <div class="text-[10px] font-extrabold text-amber-400 uppercase leading-none">Kỷ lục</div>
-                        <div id="highScoreDisplay" class="text-base sm:text-xl font-black text-amber-500 tabular-nums leading-tight">00000</div>
+                        <div class="score-label text-[10px] font-extrabold text-amber-400 uppercase leading-none">Kỷ lục</div>
+                        <div id="highScoreDisplay" class="score-value text-base sm:text-xl font-black text-amber-500 tabular-nums leading-tight">00000</div>
                     </div>
                 </div>
 
                 <!-- Nút Tạm dừng -->
-                <button id="pauseBtn" title="Tạm dừng" class="cute-btn w-10 h-10 bg-sky-400 hover:bg-sky-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg hidden">
+                <button id="pauseBtn" title="Tạm dừng" class="header-action cute-btn w-10 h-10 bg-sky-400 hover:bg-sky-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg hidden">
                     ⏸️
                 </button>
 
                 <!-- Nút Bật/Tắt âm thanh -->
-                <button id="soundBtn" title="Bật/Tắt âm thanh" class="cute-btn w-10 h-10 bg-pink-400 hover:bg-pink-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg">
+                <button id="soundBtn" title="Bật/Tắt âm thanh" class="header-action cute-btn w-10 h-10 bg-pink-400 hover:bg-pink-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg">
                     🔊
                 </button>
 
                 <!-- Nút Hướng dẫn -->
-                <button id="helpBtn" title="Hướng dẫn" class="cute-btn w-10 h-10 bg-purple-400 hover:bg-purple-300 text-white rounded-2xl border-2 border-white flex items-center justify-center font-black text-lg">
+                <button id="helpBtn" title="Hướng dẫn" class="header-action cute-btn w-10 h-10 bg-purple-400 hover:bg-purple-300 text-white rounded-2xl border-2 border-white flex items-center justify-center font-black text-lg">
                     ?
                 </button>
             </div>
         </div>
 
         <!-- Khung Canvas chính -->
-        <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] bg-sky-100 rounded-3xl game-card overflow-hidden">
+        <div id="gameFrame" class="relative w-full aspect-[16/9] sm:aspect-[21/9] bg-sky-100 rounded-3xl game-card overflow-hidden">
             <canvas id="gameCanvas"></canvas>
 
             <!-- Màn hình Bắt đầu (Overlay) -->
@@ -204,7 +241,7 @@
         </div>
 
         <!-- Nút điều khiển cảm ứng dành cho điện thoại / chuột -->
-        <div class="w-full flex items-center justify-between gap-3 sm:hidden mt-1">
+        <div id="touchControls" class="w-full flex items-center justify-between gap-3 sm:hidden mt-1">
             <button id="touchDuckBtn" class="cute-btn flex-1 bg-sky-400 text-white font-black py-3.5 rounded-2xl border-2 border-white text-base flex items-center justify-center gap-2 active:bg-sky-500">
                 <span>⬇️</span> Cúi người
             </button>
@@ -214,7 +251,7 @@
         </div>
 
         <!-- Dòng hướng dẫn nhỏ cho máy tính -->
-        <div class="hidden sm:flex items-center gap-4 text-xs font-bold text-gray-500/80">
+        <div class="desktop-help hidden sm:flex items-center gap-4 text-xs font-bold text-gray-500/80">
             <span>⌨️ <b>Space / ↑</b> để nhảy</span>
             <span>•</span>
             <span><b>↓</b> để cúi người</span>
@@ -334,12 +371,19 @@
         const GROUND_Y = 328;
 
         function resizeCanvas() {
-            const dpr = window.devicePixelRatio || 1;
             const rect = canvas.getBoundingClientRect();
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
+            if (!rect.width || !rect.height) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const width = Math.round(rect.width * dpr);
+            const height = Math.round(rect.height * dpr);
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
         }
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120), { passive: true });
+        if ('ResizeObserver' in window) new ResizeObserver(resizeCanvas).observe(canvas);
         resizeCanvas();
 
         // Trạng thái game
@@ -366,7 +410,8 @@
 
         // Biến gameplay
         let score = 0;
-        let highScore = parseInt(localStorage.getItem('cat_runner_high_score') || '0', 10);
+        let highScore = 0;
+        try { highScore = parseInt(localStorage.getItem('cat_runner_high_score') || '0', 10) || 0; } catch (error) { highScore = 0; }
         let speed = 6.2;
         let frameCount = 0;
         let lastMilestone = 0;
@@ -1150,9 +1195,15 @@
             ctx.restore();
         }
 
-        function gameLoop() {
-            updateGame();
-            drawGame();
+        // Keep gameplay speed consistent on 60 Hz and 120 Hz displays.
+        let lastFrameTime = 0;
+        const FRAME_INTERVAL = 1000 / 60;
+        function gameLoop(timestamp = 0) {
+            if (!lastFrameTime || timestamp - lastFrameTime >= FRAME_INTERVAL) {
+                lastFrameTime = timestamp;
+                updateGame();
+                drawGame();
+            }
             requestAnimationFrame(gameLoop);
         }
 
@@ -1203,7 +1254,7 @@
 
             if (intScore > highScore) {
                 highScore = intScore;
-                localStorage.setItem('cat_runner_high_score', String(highScore));
+                try { localStorage.setItem('cat_runner_high_score', String(highScore)); } catch (error) { /* Storage unavailable in private browsing. */ }
                 highScoreDisplay.textContent = String(highScore).padStart(5, '0');
                 newRecordBadge.classList.remove('hidden');
                 spawnConfetti();
@@ -1260,43 +1311,47 @@
             }
         });
 
-        // Điều khiển chuột / cảm ứng trên Canvas
-        let touchStartY = 0;
-        canvas.addEventListener('touchstart', (e) => {
-            touchStartY = e.touches[0].clientY;
-            if (gameState === STATE.PLAYING) {
-                cat.jump();
-            }
-        }, { passive: true });
-
-        canvas.addEventListener('touchmove', (e) => {
-            if (gameState !== STATE.PLAYING) return;
-            const currentY = e.touches[0].clientY;
-            if (currentY - touchStartY > 30) {
-                cat.setDuck(true);
-            }
-        }, { passive: true });
-
-        canvas.addEventListener('touchend', () => {
-            cat.setDuck(false);
-        });
-
-        canvas.addEventListener('mousedown', () => {
-            if (gameState === STATE.PLAYING) cat.jump();
-        });
-
-        // Nút cảm ứng dành riêng cho điện thoại
+        // Pointer Events prevent duplicate touch + mouse actions on iOS Safari.
         const touchJumpBtn = document.getElementById('touchJumpBtn');
         const touchDuckBtn = document.getElementById('touchDuckBtn');
 
-        touchJumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === STATE.PLAYING) cat.jump(); });
-        touchJumpBtn.addEventListener('mousedown', () => { if (gameState === STATE.PLAYING) cat.jump(); });
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (gameState === STATE.PLAYING) {
+                e.preventDefault();
+                cat.jump();
+            }
+        });
 
-        touchDuckBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === STATE.PLAYING) cat.setDuck(true); });
-        touchDuckBtn.addEventListener('touchend', () => { cat.setDuck(false); });
-        touchDuckBtn.addEventListener('mousedown', () => { if (gameState === STATE.PLAYING) cat.setDuck(true); });
-        touchDuckBtn.addEventListener('mouseup', () => { cat.setDuck(false); });
-        touchDuckBtn.addEventListener('mouseleave', () => { cat.setDuck(false); });
+        touchJumpBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (gameState === STATE.PLAYING) cat.jump();
+        });
+
+        const releaseDuck = () => cat.setDuck(false);
+        touchDuckBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (gameState === STATE.PLAYING) {
+                cat.setDuck(true);
+                try { touchDuckBtn.setPointerCapture(e.pointerId); } catch (error) {}
+            }
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(eventName => {
+            touchDuckBtn.addEventListener(eventName, releaseDuck);
+        });
+
+        // Pause safely when the player switches apps or locks the screen.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && gameState === STATE.PLAYING) togglePause();
+            lastFrameTime = 0;
+        });
+        window.addEventListener('pagehide', () => {
+            if (gameState === STATE.PLAYING) togglePause();
+        });
+        window.addEventListener('pageshow', () => {
+            lastFrameTime = 0;
+            resizeCanvas();
+        });
 
         // Bắt đầu vòng lặp vẽ
         window.onload = function () {
