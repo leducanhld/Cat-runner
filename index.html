@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cat Runner - Mèo Cam Phiêu Lưu</title>
+    <!-- Font tiếng Việt đáng yêu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            font-family: 'Nunito', 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #FFE4EC 0%, #E0F4FF 50%, #FFF3CD 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        /* Hiệu ứng nút bấm bồng bềnh */
+        .cute-btn {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12), 0 8px 15px rgba(255, 138, 101, 0.25);
+        }
+        .cute-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.12), 0 12px 20px rgba(255, 138, 101, 0.35);
+        }
+        .cute-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 4px 8px rgba(255, 138, 101, 0.2);
+        }
+        .game-card {
+            box-shadow: 0 20px 50px rgba(255, 154, 162, 0.35), 0 0 0 6px #ffffff;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        /* Hoạt ảnh rung nhẹ cho tiêu đề */
+        @keyframes floatTitle {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-6px) rotate(1deg); }
+        }
+        .float-anim {
+            animation: floatTitle 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-5">
+
+    <!-- Khung chứa toàn bộ game -->
+    <div class="w-full max-w-4xl flex flex-col items-center gap-3">
+        
+        <!-- Thanh tiêu đề & Điểm số bên ngoài Canvas -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 px-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 bg-orange-400 rounded-2xl flex items-center justify-center shadow-md border-2 border-white text-xl float-anim">
+                    🐱
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black text-orange-500 tracking-tight leading-none drop-shadow-sm">
+                        CAT RUNNER
+                    </h1>
+                    <p class="text-[11px] sm:text-xs font-bold text-pink-500 tracking-wide">
+                        Mèo Cam Phiêu Lưu
+                    </p>
+                </div>
+            </div>
+
+            <!-- Bảng điểm & Nút chức năng -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-white/90 backdrop-blur px-3 sm:px-4 py-1.5 rounded-2xl border-2 border-pink-200 shadow-sm flex items-center gap-3">
+                    <div class="text-center">
+                        <div class="text-[10px] font-extrabold text-pink-400 uppercase leading-none">Điểm</div>
+                        <div id="scoreDisplay" class="text-base sm:text-xl font-black text-gray-700 tabular-nums leading-tight">00000</div>
+                    </div>
+                    <div class="w-px h-6 bg-pink-100"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] font-extrabold text-amber-400 uppercase leading-none">Kỷ lục</div>
+                        <div id="highScoreDisplay" class="text-base sm:text-xl font-black text-amber-500 tabular-nums leading-tight">00000</div>
+                    </div>
+                </div>
+
+                <!-- Nút Tạm dừng -->
+                <button id="pauseBtn" title="Tạm dừng" class="cute-btn w-10 h-10 bg-sky-400 hover:bg-sky-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg hidden">
+                    ⏸️
+                </button>
+
+                <!-- Nút Bật/Tắt âm thanh -->
+                <button id="soundBtn" title="Bật/Tắt âm thanh" class="cute-btn w-10 h-10 bg-pink-400 hover:bg-pink-300 text-white rounded-2xl border-2 border-white flex items-center justify-center text-lg">
+                    🔊
+                </button>
+
+                <!-- Nút Hướng dẫn -->
+                <button id="helpBtn" title="Hướng dẫn" class="cute-btn w-10 h-10 bg-purple-400 hover:bg-purple-300 text-white rounded-2xl border-2 border-white flex items-center justify-center font-black text-lg">
+                    ?
+                </button>
+            </div>
+        </div>
+
+        <!-- Khung Canvas chính -->
+        <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] bg-sky-100 rounded-3xl game-card overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Màn hình Bắt đầu (Overlay) -->
+            <div id="startOverlay" class="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-pink-200/50 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 transition-opacity duration-300">
+                <div class="bg-white/85 backdrop-blur-md px-6 py-5 sm:px-8 sm:py-6 rounded-3xl border-4 border-white shadow-xl flex flex-col items-center text-center max-w-sm">
+                    <div class="text-5xl mb-2 animate-bounce">🐾</div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-orange-500 mb-1">Chào mừng bạn!</h2>
+                    <p class="text-xs sm:text-sm font-bold text-gray-500 mb-4">
+                        Giúp chú mèo cam nhảy qua xương rồng, cúi né ong vàng và ăn thật nhiều cá nhé!
+                    </p>
+                    <button id="startBtn" class="cute-btn bg-gradient-to-r from-orange-400 to-pink-400 hover:from-orange-300 hover:to-pink-300 text-white font-black text-lg px-8 py-3 rounded-2xl border-2 border-white w-full">
+                        CHƠI NGAY
+                    </button>
+                    <div class="mt-3 flex items-center gap-3 text-[11px] font-bold text-gray-400">
+                        <span>⬆️ / Space: Nhảy</span>
+                        <span>•</span>
+                        <span>⬇️: Cúi người</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Màn hình Tạm dừng (Overlay) -->
+            <div id="pauseOverlay" class="hidden absolute inset-0 bg-sky-900/30 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+                <div class="bg-white/95 px-8 py-6 rounded-3xl border-4 border-sky-200 shadow-2xl flex flex-col items-center text-center">
+                    <div class="text-4xl mb-2">😴</div>
+                    <h2 class="text-2xl font-black text-sky-500 mb-4">Đang tạm dừng</h2>
+                    <button id="resumeBtn" class="cute-btn bg-gradient-to-r from-sky-400 to-blue-400 text-white font-black text-lg px-8 py-2.5 rounded-2xl border-2 border-white">
+                        Tiếp tục chơi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Màn hình Kết thúc (Game Over Overlay) -->
+            <div id="gameOverOverlay" class="hidden absolute inset-0 bg-pink-900/25 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+                <div class="bg-white/95 px-6 py-5 sm:px-8 sm:py-6 rounded-3xl border-4 border-pink-200 shadow-2xl flex flex-col items-center text-center max-w-xs w-full">
+                    <div id="newRecordBadge" class="hidden mb-2 px-3 py-1 bg-amber-100 text-amber-600 border border-amber-300 rounded-full text-xs font-black animate-pulse">
+                        🎉 KỶ LỤC MỚI! 🎉
+                    </div>
+                    <div class="text-4xl mb-1">Dizzy 😿</div>
+                    <h2 class="text-2xl font-black text-pink-500 mb-3">Ối, đụng rồi!</h2>
+                    
+                    <div class="w-full bg-pink-50 rounded-2xl p-3 mb-4 flex justify-around border border-pink-100">
+                        <div>
+                            <div class="text-[11px] font-bold text-gray-400">Điểm của bạn</div>
+                            <div id="finalScore" class="text-2xl font-black text-orange-500">0</div>
+                        </div>
+                        <div class="w-px bg-pink-200"></div>
+                        <div>
+                            <div class="text-[11px] font-bold text-gray-400">Kỷ lục</div>
+                            <div id="finalHighScore" class="text-2xl font-black text-amber-500">0</div>
+                        </div>
+                    </div>
+
+                    <button id="restartBtn" class="cute-btn bg-gradient-to-r from-pink-400 to-orange-400 text-white font-black text-lg px-8 py-3 rounded-2xl border-2 border-white w-full">
+                        CHƠI LẠI
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hộp thoại Hướng dẫn (Modal) -->
+            <div id="helpOverlay" class="hidden absolute inset-0 bg-purple-900/30 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+                <div class="bg-white px-6 py-5 rounded-3xl border-4 border-purple-200 shadow-2xl max-w-sm w-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xl font-black text-purple-500">📖 Hướng dẫn chơi</h3>
+                        <button id="closeHelpBtn" class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 font-black hover:bg-purple-200">✕</button>
+                    </div>
+                    <ul class="space-y-2.5 text-sm font-bold text-gray-600">
+                        <li class="flex items-center gap-2.5">
+                            <span class="bg-orange-100 text-orange-600 px-2 py-1 rounded-lg text-xs">Space / ⬆️</span>
+                            <span>Hoặc <b>chạm màn hình</b> để nhảy qua chướng ngại vật mặt đất.</span>
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="bg-sky-100 text-sky-600 px-2 py-1 rounded-lg text-xs">⬇️ / Vuốt xuống</span>
+                            <span>Cúi người / nằm bẹp để né ong vàng và chim bay trên cao.</span>
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-xl">🐟</span>
+                            <span>Ăn cá lơ lửng để được cộng thêm <b>+25 điểm</b> thưởng!</span>
+                        </li>
+                    </ul>
+                    <button id="gotItBtn" class="mt-5 cute-btn w-full bg-purple-400 text-white font-black py-2.5 rounded-2xl border-2 border-white">
+                        Đã hiểu!
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Nút điều khiển cảm ứng dành cho điện thoại / chuột -->
+        <div class="w-full flex items-center justify-between gap-3 sm:hidden mt-1">
+            <button id="touchDuckBtn" class="cute-btn flex-1 bg-sky-400 text-white font-black py-3.5 rounded-2xl border-2 border-white text-base flex items-center justify-center gap-2 active:bg-sky-500">
+                <span>⬇️</span> Cúi người
+            </button>
+            <button id="touchJumpBtn" class="cute-btn flex-1 bg-orange-400 text-white font-black py-3.5 rounded-2xl border-2 border-white text-base flex items-center justify-center gap-2 active:bg-orange-500">
+                <span>⬆️</span> Nhảy lên
+            </button>
+        </div>
+
+        <!-- Dòng hướng dẫn nhỏ cho máy tính -->
+        <div class="hidden sm:flex items-center gap-4 text-xs font-bold text-gray-500/80">
+            <span>⌨️ <b>Space / ↑</b> để nhảy</span>
+            <span>•</span>
+            <span><b>↓</b> để cúi người</span>
+            <span>•</span>
+            <span><b>P</b> để tạm dừng</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. KHỞI TẠO ÂM THANH (WEB AUDIO API)
+        // ==========================================
+        class SoundManager {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // Tiếng nhảy dễ thương ("meo" nhẹ)
+            playJump() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            }
+
+            // Tiếng ăn cá lấp lánh
+            playFish() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [587.33, 880, 1174.66].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.05);
+                    gain.gain.setValueAtTime(0.15, now + i * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.05 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.05);
+                    osc.stop(now + i * 0.05 + 0.15);
+                });
+            }
+
+            // Tiếng đạt mốc 100 điểm
+            playMilestone() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.07);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.07 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.07);
+                    osc.stop(now + i * 0.07 + 0.2);
+                });
+            }
+
+            // Tiếng va chạm (choáng váng)
+            playCrash() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(65, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        const sound = new SoundManager();
+
+        // ==========================================
+        // 2. CẤU HÌNH CANVAS & BIẾN TOÀN CỤC
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Hệ tọa độ logic chuẩn để game cân đối trên mọi màn hình
+        const LOGICAL_WIDTH = 900;
+        const LOGICAL_HEIGHT = 400;
+        const GROUND_Y = 328;
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Trạng thái game
+        const STATE = {
+            MENU: 0,
+            PLAYING: 1,
+            PAUSED: 2,
+            GAMEOVER: 3
+        };
+        let gameState = STATE.MENU;
+
+        // DOM Elements
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const startOverlay = document.getElementById('startOverlay');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const helpOverlay = document.getElementById('helpOverlay');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalHighScoreEl = document.getElementById('finalHighScore');
+        const newRecordBadge = document.getElementById('newRecordBadge');
+
+        // Biến gameplay
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('cat_runner_high_score') || '0', 10);
+        let speed = 6.2;
+        let frameCount = 0;
+        let lastMilestone = 0;
+        let spawnTimer = 0;
+        let fishTimer = 0;
+        let dayCycle = 0; // 0 -> 1 (Sáng xanh -> Chiều hồng đào -> Tối tím pastel)
+
+        highScoreDisplay.textContent = String(highScore).padStart(5, '0');
+
+        // ==========================================
+        // 3. CÁC LỚP ĐỐI TƯỢNG (PARALLAX, MÈO, VẬT CẢN, CÁ, HẠT)
+        // ==========================================
+
+        // Đám mây bông trôi lững lờ
+        let clouds = Array.from({ length: 5 }, (_, i) => ({
+            x: i * 220 + Math.random() * 80,
+            y: 45 + Math.random() * 90,
+            scale: 0.7 + Math.random() * 0.6,
+            speed: 0.3 + Math.random() * 0.35
+        }));
+
+        // Đồi cỏ & hoa hậu cảnh
+        let hills = Array.from({ length: 6 }, (_, i) => ({
+            x: i * 220,
+            radius: 120 + Math.random() * 60,
+            color: i % 2 === 0 ? '#B5EAD7' : '#C7F0DB'
+        }));
+
+        // Hàng rào gỗ nhỏ
+        let fenceOffset = 0;
+
+        // Hạt hiệu ứng (bụi chạy, kim tuyến ăn cá, pháo giấy)
+        let particles = [];
+        let floatingTexts = [];
+
+        // Nạp hình ảnh chú mèo cam vằn mắt xanh lá từ file đính kèm
+        const catImg = new Image();
+        let catImgLoaded = false;
+        catImg.onload = () => { catImgLoaded = true; };
+        catImg.onerror = () => { catImgLoaded = false; };
+        catImg.src = 'image-MAHe-wZbQVg.png';
+
+        function spawnDust(x, y) {
+            particles.push({
+                x, y,
+                vx: -speed * 0.4 + (Math.random() - 0.5) * 2,
+                vy: -Math.random() * 2 - 0.5,
+                size: 4 + Math.random() * 4,
+                color: Math.random() > 0.5 ? '#FFF3CD' : '#E2F0CB',
+                life: 1,
+                decay: 0.04 + Math.random() * 0.02,
+                type: 'circle'
+            });
+        }
+
+        function spawnSparkles(x, y, color = '#FFD166') {
+            for (let i = 0; i < 12; i++) {
+                const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+                const spd = 2 + Math.random() * 3.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: 5 + Math.random() * 4,
+                    color: i % 2 === 0 ? color : '#FFFFFF',
+                    life: 1,
+                    decay: 0.03,
+                    type: 'star'
+                });
+            }
+        }
+
+        function spawnConfetti() {
+            const colors = ['#FF9AA2', '#FFB7B2', '#FFDAC1', '#E2F0CB', '#B5EAD7', '#C7CEEA', '#FFD166'];
+            for (let i = 0; i < 40; i++) {
+                particles.push({
+                    x: LOGICAL_WIDTH / 2 + (Math.random() - 0.5) * 200,
+                    y: LOGICAL_HEIGHT / 3,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: -Math.random() * 6 - 2,
+                    size: 6 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1.5,
+                    decay: 0.015,
+                    type: 'rect',
+                    gravity: 0.15
+                });
+            }
+        }
+
+        // Chú Mèo Cam mũm mĩm
+        const cat = {
+            x: 110,
+            y: GROUND_Y,
+            vy: 0,
+            gravity: 0.72,
+            jumpForce: -13.8,
+            isGrounded: true,
+            isDucking: false,
+            animTimer: 0,
+            crashed: false,
+
+            reset() {
+                this.y = GROUND_Y;
+                this.vy = 0;
+                this.isGrounded = true;
+                this.isDucking = false;
+                this.animTimer = 0;
+                this.crashed = false;
+            },
+
+            jump() {
+                if (this.isGrounded && !this.crashed) {
+                    this.vy = this.jumpForce;
+                    this.isGrounded = false;
+                    this.isDucking = false;
+                    sound.playJump();
+                    for (let i = 0; i < 5; i++) spawnDust(this.x + 15, GROUND_Y);
+                }
+            },
+
+            setDuck(ducking) {
+                if (this.crashed) return;
+                this.isDucking = ducking;
+                // Nếu đang trên không mà bấm cúi thì rơi nhanh xuống
+                if (ducking && !this.isGrounded) {
+                    this.vy += 4.5;
+                }
+            },
+
+            getHitbox() {
+                if (this.isDucking) {
+                    return { x: this.x - 24, y: this.y - 28, w: 58, h: 26 };
+                }
+                return { x: this.x - 16, y: this.y - 50, w: 42, h: 46 };
+            },
+
+            update() {
+                this.animTimer += speed * 0.045;
+                if (!this.isGrounded) {
+                    this.vy += this.gravity;
+                    this.y += this.vy;
+                    if (this.y >= GROUND_Y) {
+                        this.y = GROUND_Y;
+                        this.vy = 0;
+                        this.isGrounded = true;
+                        for (let i = 0; i < 4; i++) spawnDust(this.x + 10, GROUND_Y);
+                    }
+                } else if (gameState === STATE.PLAYING && frameCount % 6 === 0) {
+                    spawnDust(this.x - 20, GROUND_Y);
+                }
+            },
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const running = this.isGrounded && gameState === STATE.PLAYING;
+                const bounce = running ? Math.abs(Math.sin(this.animTimer * 1.15)) * 4 : 0;
+                const swing = running ? Math.sin(this.animTimer * 1.7) * 7 : 0;
+                const duck = this.isDucking && this.isGrounded;
+
+                const shadowScale = Math.max(0.4, 1 - (GROUND_Y - this.y) / 220);
+                ctx.fillStyle = 'rgba(55, 30, 20, 0.17)';
+                ctx.beginPath();
+                ctx.ellipse(5, 2, 48 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.translate(0, duck ? -12 : -bounce);
+                if (this.crashed) ctx.rotate(-0.2);
+                if (duck) ctx.scale(1.12, 0.68);
+                else if (!this.isGrounded) ctx.rotate(Math.max(-0.12, Math.min(0.12, this.vy * 0.01)));
+
+                // Đuôi cong dài, vằn cam và chóp trắng
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#8C3B18'; ctx.lineWidth = 22;
+                ctx.beginPath(); ctx.moveTo(-30,-36);
+                ctx.bezierCurveTo(-70,-42,-67,-92,-91,-111);
+                ctx.bezierCurveTo(-110,-130,-130,-111,-116,-88); ctx.stroke();
+                ctx.strokeStyle = '#F49A25'; ctx.lineWidth = 16;
+                ctx.beginPath(); ctx.moveTo(-30,-36);
+                ctx.bezierCurveTo(-70,-42,-67,-92,-91,-111);
+                ctx.bezierCurveTo(-110,-130,-130,-111,-116,-88); ctx.stroke();
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.moveTo(-57,-55); ctx.quadraticCurveTo(-66,-67,-70,-79);
+                ctx.moveTo(-80,-91); ctx.quadraticCurveTo(-91,-104,-101,-106); ctx.stroke();
+                ctx.strokeStyle = '#FFF4E8'; ctx.lineWidth = 15;
+                ctx.beginPath(); ctx.moveTo(-119,-96); ctx.quadraticCurveTo(-130,-78,-111,-76); ctx.stroke();
+
+                // Bốn chân với bàn chân trắng
+                function drawPaw(x, y, offset) {
+                    ctx.save(); ctx.translate(x + offset, y);
+                    ctx.fillStyle = '#A34B1D';
+                    ctx.beginPath(); ctx.ellipse(0,0,13,18,-0.1,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#FFF5E9';
+                    ctx.beginPath(); ctx.ellipse(1,5,10,12,-0.1,0,Math.PI*2); ctx.fill();
+                    ctx.restore();
+                }
+                drawPaw(-29,-5,-swing); drawPaw(12,-5,swing);
+                drawPaw(49,-5,swing); drawPaw(75,-5,-swing);
+
+                // Thân cam mũm mĩm và bụng trắng
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.ellipse(2,-43,62,35,0,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F59A25';
+                ctx.beginPath(); ctx.ellipse(2,-45,58,31,0,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#FFF5E9';
+                ctx.beginPath(); ctx.ellipse(20,-25,39,15,-0.08,0,Math.PI*2); ctx.fill();
+
+                // Vằn trên lưng
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+                [[-31,-68,-24,-51],[-9,-75,-3,-54],[15,-75,20,-55],[39,-67,44,-49]].forEach(p => {
+                    ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.quadraticCurveTo(p[0]+5,p[1]+8,p[2],p[3]); ctx.stroke();
+                });
+
+                // Ngực trắng
+                ctx.fillStyle = '#FFF5E9';
+                ctx.beginPath(); ctx.moveTo(38,-61); ctx.quadraticCurveTo(59,-69,69,-48);
+                ctx.quadraticCurveTo(73,-24,52,-17); ctx.quadraticCurveTo(39,-31,38,-61); ctx.fill();
+
+                // Đầu lớn
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.ellipse(61,-91,44,41,0.06,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F69B25';
+                ctx.beginPath(); ctx.ellipse(61,-93,40,37,0.06,0,Math.PI*2); ctx.fill();
+
+                // Tai nhọn, lòng tai hồng
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.moveTo(28,-116); ctx.quadraticCurveTo(17,-166,55,-139); ctx.lineTo(69,-119); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(76,-119); ctx.quadraticCurveTo(99,-169,105,-119); ctx.lineTo(99,-105); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#F69B25';
+                ctx.beginPath(); ctx.moveTo(35,-120); ctx.quadraticCurveTo(29,-151,53,-132); ctx.lineTo(62,-119); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(82,-119); ctx.quadraticCurveTo(96,-151,99,-117); ctx.lineTo(94,-111); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#F4A0A0';
+                ctx.beginPath(); ctx.moveTo(40,-123); ctx.lineTo(48,-137); ctx.lineTo(58,-122); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(85,-121); ctx.lineTo(95,-140); ctx.lineTo(95,-118); ctx.closePath(); ctx.fill();
+
+                // Vằn trán
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 7;
+                ctx.beginPath(); ctx.moveTo(57,-125); ctx.quadraticCurveTo(62,-115,66,-108);
+                ctx.moveTo(76,-123); ctx.quadraticCurveTo(80,-113,82,-107); ctx.stroke();
+
+                // Mắt xanh lá to tròn
+                if (this.crashed) {
+                    ctx.strokeStyle = '#4A2C2A'; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(67,-103); ctx.lineTo(79,-91); ctx.moveTo(79,-103); ctx.lineTo(67,-91); ctx.stroke();
+                    for(let i=0;i<3;i++){const a=frameCount*.12+i*Math.PI*2/3;drawStar(64+Math.cos(a)*25,-139+Math.sin(a)*5,6,'#FFD166');}
+                } else {
+                    ctx.fillStyle = '#FFFDF7'; ctx.beginPath(); ctx.ellipse(75,-94,12,17,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#58B957'; ctx.beginPath(); ctx.ellipse(77,-94,8,13,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#173D27'; ctx.beginPath(); ctx.ellipse(79,-94,4.5,9,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(81,-102,4,0,Math.PI*2); ctx.fill();
+                }
+
+                // Mõm trắng, mũi hồng, miệng cười và ria
+                ctx.fillStyle = '#FFF8EF';
+                ctx.beginPath(); ctx.ellipse(84,-68,24,17,.08,0,Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(61,-68,18,14,-.1,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F28D98';
+                ctx.beginPath(); ctx.moveTo(72,-76); ctx.quadraticCurveTo(80,-82,87,-76); ctx.quadraticCurveTo(80,-67,76,-71); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#713A2B'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(79,-68); ctx.quadraticCurveTo(76,-56,65,-58);
+                ctx.moveTo(79,-68); ctx.quadraticCurveTo(84,-55,94,-60); ctx.stroke();
+                ctx.fillStyle = '#F07D87'; ctx.beginPath(); ctx.ellipse(83,-58,8,10,.2,0,Math.PI*2); ctx.fill();
+                ctx.strokeStyle = '#FFF8EF'; ctx.lineWidth = 1.7;
+                ctx.beginPath();
+                ctx.moveTo(94,-69); ctx.lineTo(119,-76); ctx.moveTo(96,-63); ctx.lineTo(121,-62);
+                ctx.moveTo(57,-69); ctx.lineTo(35,-77); ctx.moveTo(56,-63); ctx.lineTo(34,-61); ctx.stroke();
+
+                ctx.restore();
+                ctx.restore();
+            }
+        };
+
+        function drawEar(x, y, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = '#FFA94D';
+            ctx.beginPath();
+            ctx.moveTo(-7, 6);
+            ctx.lineTo(0, -10);
+            ctx.lineTo(7, 6);
+            ctx.closePath();
+            ctx.fill();
+            // Tai trong màu hồng
+            ctx.fillStyle = '#FFB7B2';
+            ctx.beginPath();
+            ctx.moveTo(-4, 4);
+            ctx.lineTo(0, -5);
+            ctx.lineTo(4, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawLeg(x, y) {
+            ctx.beginPath();
+            ctx.roundRect(x - 5, y - 4, 10, 12, 5);
+            ctx.fill();
+        }
+
+        function drawWhiskers(x, y) {
+            ctx.strokeStyle = '#5C3D2E';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x + 9, y - 2);
+            ctx.moveTo(x, y + 3); ctx.lineTo(x + 9, y + 4);
+            ctx.stroke();
+        }
+
+        function drawStar(cx, cy, r, color) {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                const px = cx + r * Math.cos(a);
+                const py = cy + r * Math.sin(a);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Chướng ngại vật & Vật phẩm cá
+        let obstacles = [];
+        let fishes = [];
+
+        function spawnObstacle() {
+            const types = ['cactus', 'box', 'yarn', 'bee', 'bird'];
+            // Khi mới chơi chưa xuất hiện ong/chim để người chơi làm quen
+            const pool = score < 80 ? ['cactus', 'box', 'yarn'] : types;
+            const type = pool[Math.floor(Math.random() * pool.length)];
+
+            if (type === 'cactus') {
+                obstacles.push({
+                    type: 'cactus',
+                    x: LOGICAL_WIDTH + 40,
+                    y: GROUND_Y,
+                    w: 32,
+                    h: 52
+                });
+            } else if (type === 'box') {
+                obstacles.push({
+                    type: 'box',
+                    x: LOGICAL_WIDTH + 40,
+                    y: GROUND_Y,
+                    w: 44,
+                    h: 38
+                });
+            } else if (type === 'yarn') {
+                obstacles.push({
+                    type: 'yarn',
+                    x: LOGICAL_WIDTH + 40,
+                    y: GROUND_Y,
+                    w: 42,
+                    h: 42,
+                    rot: 0
+                });
+            } else if (type === 'bee') {
+                const heightOption = Math.random() > 0.5 ? GROUND_Y - 56 : GROUND_Y - 92;
+                obstacles.push({
+                    type: 'bee',
+                    x: LOGICAL_WIDTH + 40,
+                    y: heightOption,
+                    w: 42,
+                    h: 32,
+                    phase: Math.random() * Math.PI * 2
+                });
+            } else if (type === 'bird') {
+                obstacles.push({
+                    type: 'bird',
+                    x: LOGICAL_WIDTH + 40,
+                    y: GROUND_Y - 58,
+                    w: 46,
+                    h: 30,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnFish() {
+            const yPos = GROUND_Y - 45 - Math.random() * 80;
+            fishes.push({
+                x: LOGICAL_WIDTH + 40,
+                y: yPos,
+                w: 34,
+                h: 22,
+                phase: Math.random() * Math.PI * 2,
+                isGolden: Math.random() > 0.75
+            });
+        }
+
+        function drawObstacle(obs) {
+            ctx.save();
+            if (obs.type === 'cactus') {
+                // Bụi xương rồng nở hoa hồng
+                ctx.fillStyle = '#51CF66';
+                ctx.beginPath();
+                ctx.roundRect(obs.x + 8, obs.y - obs.h, 16, obs.h, 8);
+                ctx.fill();
+                // Nhánh trái & phải
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y - obs.h + 16, 12, 18, 6);
+                ctx.roundRect(obs.x + 20, obs.y - obs.h + 10, 12, 18, 6);
+                ctx.fill();
+                // Hoa hồng trên đỉnh
+                ctx.fillStyle = '#FF8787';
+                ctx.beginPath();
+                ctx.arc(obs.x + 16, obs.y - obs.h, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFD43B';
+                ctx.beginPath();
+                ctx.arc(obs.x + 16, obs.y - obs.h, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (obs.type === 'box') {
+                // Hộp các-tông đáng yêu
+                ctx.fillStyle = '#E6B87D';
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y - obs.h, obs.w, obs.h, 6);
+                ctx.fill();
+                ctx.strokeStyle = '#C69253';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                // Nắp hộp băng keo
+                ctx.fillStyle = '#F3D2A2';
+                ctx.fillRect(obs.x + 4, obs.y - obs.h, obs.w - 8, 9);
+                // Biểu tượng trái tim nhỏ
+                ctx.fillStyle = '#FF8787';
+                ctx.beginPath();
+                ctx.arc(obs.x + obs.w / 2, obs.y - obs.h / 2 + 4, 5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (obs.type === 'yarn') {
+                // Cuộn len khổng lồ
+                const cx = obs.x + obs.w / 2;
+                const cy = obs.y - obs.h / 2;
+                ctx.translate(cx, cy);
+                ctx.rotate(obs.rot);
+                ctx.fillStyle = '#CC5DE8';
+                ctx.beginPath();
+                ctx.arc(0, 0, obs.w / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#F3D9FA';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, 16, Math.PI * 0.5, Math.PI * 1.6); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, 7, 0.2, 2.2); ctx.stroke();
+            } else if (obs.type === 'bee') {
+                // Ong vàng béo ú
+                const bob = Math.sin(frameCount * 0.2 + obs.phase) * 5;
+                const cx = obs.x + obs.w / 2;
+                const cy = obs.y + bob;
+                // Cánh rung
+                const wingY = Math.sin(frameCount * 0.8) * 6;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                ctx.ellipse(cx - 2, cy - 12 + wingY * 0.3, 10, 7, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                // Thân ong vàng
+                ctx.fillStyle = '#FFD43B';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 20, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Sọc nâu
+                ctx.fillStyle = '#4A2C2A';
+                ctx.fillRect(cx - 5, cy - 13, 6, 26);
+                ctx.fillRect(cx + 6, cy - 11, 5, 22);
+                // Mắt tròn
+                ctx.fillStyle = '#2B2B2B';
+                ctx.beginPath();
+                ctx.arc(cx - 12, cy - 3, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+                // Má hồng
+                ctx.fillStyle = '#FF8787';
+                ctx.beginPath();
+                ctx.arc(cx - 9, cy + 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (obs.type === 'bird') {
+                // Chim xanh vỗ cánh
+                const bob = Math.sin(frameCount * 0.15 + obs.phase) * 6;
+                const cx = obs.x + obs.w / 2;
+                const cy = obs.y + bob;
+                const wingFlap = Math.sin(frameCount * 0.35) * 12;
+                // Thân chim xanh pastel
+                ctx.fillStyle = '#4DABF7';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 20, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Cánh
+                ctx.fillStyle = '#339AF0';
+                ctx.beginPath();
+                ctx.moveTo(cx - 4, cy);
+                ctx.quadraticCurveTo(cx + 6, cy - 18 + wingFlap, cx + 16, cy - 2);
+                ctx.fill();
+                // Mỏ cam
+                ctx.fillStyle = '#FFA94D';
+                ctx.beginPath();
+                ctx.moveTo(cx - 18, cy - 2);
+                ctx.lineTo(cx - 28, cy + 2);
+                ctx.lineTo(cx - 18, cy + 6);
+                ctx.closePath();
+                ctx.fill();
+                // Mắt
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath(); ctx.arc(cx - 10, cy - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#212529';
+                ctx.beginPath(); ctx.arc(cx - 11, cy - 3, 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawFish(f) {
+            const bob = Math.sin(frameCount * 0.12 + f.phase) * 6;
+            const cx = f.x + f.w / 2;
+            const cy = f.y + bob;
+            ctx.save();
+            // Hào quang lấp lánh quanh cá
+            ctx.fillStyle = f.isGolden ? 'rgba(255, 212, 59, 0.3)' : 'rgba(116, 192, 252, 0.3)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20 + Math.sin(frameCount * 0.2) * 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Đuôi cá
+            ctx.fillStyle = f.isGolden ? '#FAB005' : '#4DABF7';
+            ctx.beginPath();
+            ctx.moveTo(cx + 10, cy);
+            ctx.lineTo(cx + 20, cy - 8);
+            ctx.lineTo(cx + 20, cy + 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Thân cá
+            ctx.fillStyle = f.isGolden ? '#FFD43B' : '#74C0FC';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 13, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mắt cá
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(cx - 6, cy - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#212529';
+            ctx.beginPath(); ctx.arc(cx - 6.5, cy - 2, 1.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 4. VẼ HẬU CẢNH PASTEL (MÂY, CẦU VỒNG, ĐỒI, HÀNG RÀO)
+        // ==========================================
+        function drawBackground() {
+            // Chuyển màu bầu trời ngày -> hoàng hôn đào dễ thương
+            dayCycle = (score % 1200) / 1200;
+            let skyTop = '#A8E6CF';
+            let skyMid = '#C7EAFF';
+            let skyBot = '#FFF3E2';
+
+            if (dayCycle > 0.45 && dayCycle < 0.85) {
+                // Chiều hoàng hôn hồng đào
+                skyTop = '#B197FC';
+                skyMid = '#FFC9C9';
+                skyBot = '#FFE8CC';
+            }
+
+            const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+            grad.addColorStop(0, skyMid);
+            grad.addColorStop(1, skyBot);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, LOGICAL_WIDTH, GROUND_Y);
+
+            // Mặt trời / Mặt trăng cười mỉm
+            ctx.fillStyle = dayCycle > 0.45 && dayCycle < 0.85 ? '#FFF3BF' : '#FFE066';
+            ctx.beginPath();
+            ctx.arc(760, 75, 36, 0, Math.PI * 2);
+            ctx.fill();
+            // Hào quang mặt trời
+            ctx.fillStyle = 'rgba(255, 224, 102, 0.25)';
+            ctx.beginPath();
+            ctx.arc(760, 75, 50 + Math.sin(frameCount * 0.05) * 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cầu vồng pastel nhỏ phía xa
+            const rColors = ['rgba(255,154,162,0.4)', 'rgba(255,218,193,0.4)', 'rgba(226,240,203,0.4)', 'rgba(181,234,215,0.4)', 'rgba(199,206,234,0.4)'];
+            rColors.forEach((col, i) => {
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.arc(240, GROUND_Y - 10, 140 - i * 8, Math.PI, 0, false);
+                ctx.stroke();
+            });
+
+            // Đám mây bông
+            clouds.forEach(c => {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(c.scale, c.scale);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.arc(22, -8, 26, 0, Math.PI * 2);
+                ctx.arc(48, 0, 20, 0, Math.PI * 2);
+                ctx.arc(24, 6, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Đồi cỏ xanh phía sau
+            hills.forEach(h => {
+                ctx.fillStyle = h.color;
+                ctx.beginPath();
+                ctx.arc(h.x, GROUND_Y + 25, h.radius, Math.PI, 0, false);
+                ctx.fill();
+            });
+
+            // Hàng rào gỗ trắng/kem
+            ctx.fillStyle = '#FFF5E4';
+            ctx.strokeStyle = '#E6CCB2';
+            ctx.lineWidth = 2;
+            const fenceGap = 48;
+            for (let x = -fenceOffset % fenceGap; x < LOGICAL_WIDTH + fenceGap; x += fenceGap) {
+                ctx.beginPath();
+                ctx.roundRect(x, GROUND_Y - 26, 10, 26, 4);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.fillRect(0, GROUND_Y - 18, LOGICAL_WIDTH, 5);
+
+            // Mặt đất xanh mượt có hoa
+            const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, LOGICAL_HEIGHT);
+            groundGrad.addColorStop(0, '#8CE99A');
+            groundGrad.addColorStop(0.25, '#69DB7C');
+            groundGrad.addColorStop(1, '#51CF66');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, LOGICAL_HEIGHT - GROUND_Y);
+
+            // Đường viền đất mềm
+            ctx.fillStyle = '#B2F2BB';
+            ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 5);
+
+            // Hoa cỏ nhỏ li ti lướt qua mặt đất
+            const flowerGap = 95;
+            for (let x = -((fenceOffset * 1.4) % flowerGap); x < LOGICAL_WIDTH + flowerGap; x += flowerGap) {
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath(); ctx.arc(x + 20, GROUND_Y + 28, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FFD43B';
+                ctx.beginPath(); ctx.arc(x + 20, GROUND_Y + 28, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FF9AA2';
+                ctx.beginPath(); ctx.arc(x + 65, GROUND_Y + 45, 3.5, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // ==========================================
+        // 5. KIỂM TRA VA CHẠM & VÒNG LẶP CHÍNH
+        // ==========================================
+        function checkCollision(a, b) {
+            return (
+                a.x < b.x + b.w &&
+                a.x + a.w > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.h > b.y
+            );
+        }
+
+        function updateGame() {
+            if (gameState !== STATE.PLAYING) return;
+
+            frameCount++;
+            score += speed * 0.025;
+            speed = Math.min(13.5, 6.2 + score * 0.0045);
+
+            const intScore = Math.floor(score);
+            scoreDisplay.textContent = String(intScore).padStart(5, '0');
+
+            // Âm thanh mốc 100 điểm
+            if (intScore >= lastMilestone + 100) {
+                lastMilestone = Math.floor(intScore / 100) * 100;
+                sound.playMilestone();
+            }
+
+            // Cập nhật parallax
+            clouds.forEach(c => {
+                c.x -= c.speed + speed * 0.08;
+                if (c.x < -80) c.x = LOGICAL_WIDTH + 80;
+            });
+            hills.forEach(h => {
+                h.x -= speed * 0.25;
+                if (h.x + h.radius < -20) h.x = LOGICAL_WIDTH + h.radius + 40;
+            });
+            fenceOffset += speed * 0.7;
+
+            // Cập nhật mèo
+            cat.update();
+
+            // Sinh chướng ngại vật
+            spawnTimer--;
+            if (spawnTimer <= 0) {
+                spawnObstacle();
+                const minGap = Math.max(48, 95 - speed * 3);
+                spawnTimer = minGap + Math.random() * 50;
+            }
+
+            // Sinh cá thưởng
+            fishTimer--;
+            if (fishTimer <= 0) {
+                spawnFish();
+                fishTimer = 140 + Math.random() * 140;
+            }
+
+            // Xử lý chướng ngại vật
+            const catBox = cat.getHitbox();
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= speed;
+                if (obs.type === 'yarn') obs.rot -= 0.1;
+
+                // Hitbox thu nhỏ nhẹ để cảm giác chơi công bằng, dễ chịu
+                const obsBox = (obs.type === 'bee' || obs.type === 'bird')
+                    ? { x: obs.x + 6, y: obs.y - obs.h / 2 + 4, w: obs.w - 12, h: obs.h - 8 }
+                    : { x: obs.x + 6, y: obs.y - obs.h + 6, w: obs.w - 12, h: obs.h - 8 };
+
+                if (checkCollision(catBox, obsBox)) {
+                    triggerGameOver();
+                    return;
+                }
+
+                if (obs.x + obs.w < -60) obstacles.splice(i, 1);
+            }
+
+            // Xử lý ăn cá
+            for (let i = fishes.length - 1; i >= 0; i--) {
+                const f = fishes[i];
+                f.x -= speed;
+                const fishBox = { x: f.x, y: f.y - 12, w: f.w, h: f.h + 4 };
+                if (checkCollision(catBox, fishBox)) {
+                    const bonus = f.isGolden ? 50 : 25;
+                    score += bonus;
+                    sound.playFish();
+                    spawnSparkles(f.x + 15, f.y, f.isGolden ? '#FFD43B' : '#74C0FC');
+                    floatingTexts.push({
+                        x: f.x,
+                        y: f.y - 10,
+                        text: `+${bonus}`,
+                        color: f.isGolden ? '#F59F00' : '#1C7ED6',
+                        life: 1
+                    });
+                    fishes.splice(i, 1);
+                    continue;
+                }
+                if (f.x + f.w < -40) fishes.splice(i, 1);
+            }
+
+            // Cập nhật hạt
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.gravity) p.vy += p.gravity;
+                p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Cập nhật chữ cộng điểm bay lên
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const t = floatingTexts[i];
+                t.y -= 1.5;
+                t.life -= 0.025;
+                if (t.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function drawGame() {
+            const scaleX = canvas.width / LOGICAL_WIDTH;
+            const scaleY = canvas.height / LOGICAL_HEIGHT;
+
+            ctx.save();
+            ctx.scale(scaleX, scaleY);
+
+            drawBackground();
+            fishes.forEach(drawFish);
+            obstacles.forEach(drawObstacle);
+            cat.draw();
+
+            // Vẽ hạt
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+                ctx.fillStyle = p.color;
+                if (p.type === 'circle') {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                } else if (p.type === 'star') {
+                    drawStar(p.x, p.y, p.size, p.color);
+                } else if (p.type === 'rect') {
+                    ctx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+                }
+                ctx.restore();
+            });
+
+            // Vẽ chữ +25 / +50
+            floatingTexts.forEach(t => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, t.life);
+                ctx.font = '900 22px Nunito, sans-serif';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = t.color;
+                ctx.strokeText(t.text, t.x, t.y);
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            updateGame();
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 6. QUẢN LÝ TRẠNG THÁI & ĐIỀU KHIỂN
+        // ==========================================
+        function startGame() {
+            sound.init();
+            gameState = STATE.PLAYING;
+            score = 0;
+            lastMilestone = 0;
+            speed = 6.2;
+            frameCount = 0;
+            spawnTimer = 60;
+            fishTimer = 100;
+            obstacles = [];
+            fishes = [];
+            particles = [];
+            floatingTexts = [];
+            cat.reset();
+
+            startOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
+        }
+
+        function togglePause() {
+            if (gameState === STATE.PLAYING) {
+                gameState = STATE.PAUSED;
+                pauseOverlay.classList.remove('hidden');
+                pauseBtn.textContent = '▶️';
+            } else if (gameState === STATE.PAUSED) {
+                gameState = STATE.PLAYING;
+                pauseOverlay.classList.add('hidden');
+                pauseBtn.textContent = '⏸️';
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = STATE.GAMEOVER;
+            cat.crashed = true;
+            sound.playCrash();
+            pauseBtn.classList.add('hidden');
+
+            const intScore = Math.floor(score);
+            finalScoreEl.textContent = intScore;
+
+            if (intScore > highScore) {
+                highScore = intScore;
+                localStorage.setItem('cat_runner_high_score', String(highScore));
+                highScoreDisplay.textContent = String(highScore).padStart(5, '0');
+                newRecordBadge.classList.remove('hidden');
+                spawnConfetti();
+            } else {
+                newRecordBadge.classList.add('hidden');
+            }
+            finalHighScoreEl.textContent = highScore;
+            gameOverOverlay.classList.remove('hidden');
+        }
+
+        // Gắn sự kiện nút bấm UI
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        document.getElementById('resumeBtn').addEventListener('click', togglePause);
+        pauseBtn.addEventListener('click', togglePause);
+
+        soundBtn.addEventListener('click', () => {
+            sound.init();
+            const on = sound.toggle();
+            soundBtn.textContent = on ? '🔊' : '🔇';
+        });
+
+        document.getElementById('helpBtn').addEventListener('click', () => {
+            helpOverlay.classList.remove('hidden');
+        });
+        document.getElementById('closeHelpBtn').addEventListener('click', () => {
+            helpOverlay.classList.add('hidden');
+        });
+        document.getElementById('gotItBtn').addEventListener('click', () => {
+            helpOverlay.classList.add('hidden');
+        });
+
+        // Điều khiển bàn phím
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (gameState === STATE.PLAYING) {
+                    cat.jump();
+                } else if (gameState === STATE.MENU || gameState === STATE.GAMEOVER) {
+                    startGame();
+                }
+            } else if (e.code === 'ArrowDown') {
+                if (gameState === STATE.PLAYING) cat.setDuck(true);
+            } else if (e.code === 'KeyP') {
+                togglePause();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowDown') {
+                cat.setDuck(false);
+            }
+        });
+
+        // Điều khiển chuột / cảm ứng trên Canvas
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+            if (gameState === STATE.PLAYING) {
+                cat.jump();
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameState !== STATE.PLAYING) return;
+            const currentY = e.touches[0].clientY;
+            if (currentY - touchStartY > 30) {
+                cat.setDuck(true);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            cat.setDuck(false);
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            if (gameState === STATE.PLAYING) cat.jump();
+        });
+
+        // Nút cảm ứng dành riêng cho điện thoại
+        const touchJumpBtn = document.getElementById('touchJumpBtn');
+        const touchDuckBtn = document.getElementById('touchDuckBtn');
+
+        touchJumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === STATE.PLAYING) cat.jump(); });
+        touchJumpBtn.addEventListener('mousedown', () => { if (gameState === STATE.PLAYING) cat.jump(); });
+
+        touchDuckBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === STATE.PLAYING) cat.setDuck(true); });
+        touchDuckBtn.addEventListener('touchend', () => { cat.setDuck(false); });
+        touchDuckBtn.addEventListener('mousedown', () => { if (gameState === STATE.PLAYING) cat.setDuck(true); });
+        touchDuckBtn.addEventListener('mouseup', () => { cat.setDuck(false); });
+        touchDuckBtn.addEventListener('mouseleave', () => { cat.setDuck(false); });
+
+        // Bắt đầu vòng lặp vẽ
+        window.onload = function () {
+            resizeCanvas();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
