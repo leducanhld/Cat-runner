@@ -1,0 +1,20 @@
+{
+  "name": "cat-runner-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cat Runner HTML5 game packaged for iOS with Capacitor",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "ios:add": "npm run build && cap add ios",
+    "ios:sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "tailwindcss": "^3.4.17"
+  }
+}\n
