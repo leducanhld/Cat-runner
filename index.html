@@ -88,7 +88,7 @@
             #gameHeader { min-height:34px; }
             #gameHeader .brand-icon { width:30px; height:30px; }
             #gameFrame { width:min(100%,850px); max-height:58dvh; aspect-ratio:21/9; }
-            #touchControls { max-width:600px; gap:12px; }
+            #touchControls { display:flex; max-width:600px; gap:12px; }
             #touchControls button { min-height:42px; padding:7px 10px; }
             #gameShell > .desktop-help { display:none; }
         }
@@ -96,7 +96,8 @@
             *,*::before,*::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; }
         }
     </style>
-    <link rel="stylesheet" href="./tailwind.css">\n</head>
+    <link rel="stylesheet" href="./tailwind.css">
+</head>
 <body class="p-3 sm:p-5">
 
     <!-- Khung chứa toàn bộ game -->
@@ -409,7 +410,8 @@
 
         // Biến gameplay
         let score = 0;
-        let highScore = 0;\n        try { highScore = parseInt(localStorage.getItem('cat_runner_high_score') || '0', 10) || 0; } catch (error) { highScore = 0; }
+        let highScore = 0;
+        try { highScore = parseInt(localStorage.getItem('cat_runner_high_score') || '0', 10) || 0; } catch (error) { highScore = 0; }
         let speed = 6.2;
         let frameCount = 0;
         let lastMilestone = 0;
