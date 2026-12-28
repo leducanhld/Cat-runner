@@ -4,7 +4,7 @@
   "private": true,
   "description": "Cat Runner HTML5 game packaged for iOS with Capacitor",
   "scripts": {
-    "build": "tailwindcss -i ./src/tailwind.css -o ./www/tailwind.css --minify && node scripts/build-web.mjs",
+    "build": "node scripts/build-web.mjs",
     "ios:add": "npm run build && cap add ios",
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios"
