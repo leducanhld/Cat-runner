@@ -417,6 +417,39 @@
 
         // Single-frame lying/sliding pose supplied by the user.
         const slideSprite = new Image();
+        let cleanSlideSprite = null;
+        slideSprite.onload = () => {
+            // Remove only the white background connected to the image edges;
+            // preserve the cat's white paws, chest and face.
+            const c = document.createElement('canvas');
+            c.width = slideSprite.naturalWidth;
+            c.height = slideSprite.naturalHeight;
+            const cx = c.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(slideSprite, 0, 0);
+            const frame = cx.getImageData(0, 0, c.width, c.height);
+            const d = frame.data, w = c.width, h = c.height;
+            const seen = new Uint8Array(w * h), stack = [];
+            const isBg = (p) => d[p] > 220 && d[p + 1] > 220 && d[p + 2] > 220 &&
+                Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]) < 35;
+            const add = (x, y) => {
+                const n = y * w + x, p = n * 4;
+                if (!seen[n] && isBg(p)) { seen[n] = 1; stack.push(n); }
+            };
+            for (let x = 0; x < w; x++) { add(x, 0); add(x, h - 1); }
+            for (let y = 0; y < h; y++) { add(0, y); add(w - 1, y); }
+            while (stack.length) {
+                const n = stack.pop(), x = n % w, y = (n / w) | 0;
+                d[n * 4 + 3] = 0;
+                if (x > 0) add(x - 1, y);
+                if (x + 1 < w) add(x + 1, y);
+                if (y > 0) add(x, y - 1);
+                if (y + 1 < h) add(x, y + 1);
+            }
+            cx.putImageData(frame, 0, 0);
+            cleanSlideSprite = new Image();
+            cleanSlideSprite.onload = () => {};
+            cleanSlideSprite.src = c.toDataURL('image/png');
+        };
         slideSprite.src = 'data:image/webp;base64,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';
 
         const CAT_FRAMES = { run: [0,1,2,3], jump: [4,5], slide: 6, idle: 0, win: 7 };
@@ -556,7 +589,7 @@
                 const useJumpSprite = airborne && !sliding && !winning;
                 const useRunSprite = !winning && !sliding && !airborne && !this.crashed && gameState === STATE.PLAYING;
                 const useSlideSprite = sliding && !winning;
-                const activeSprite = useSlideSprite ? slideSprite : (useJumpSprite ? jumpSprite : (useRunSprite ? runSprite : catSprite));
+                const activeSprite = useSlideSprite ? (cleanSlideSprite && cleanSlideSprite.complete && cleanSlideSprite.naturalWidth ? cleanSlideSprite : slideSprite) : (useJumpSprite ? jumpSprite : (useRunSprite ? runSprite : catSprite));
                 if (activeSprite.complete && activeSprite.naturalWidth) {
                     const col = useSlideSprite ? 0 : (useJumpSprite ? Math.floor(frameCount / 9) % 2 : (useRunSprite ? frame % 3 : frame % 4));
                     const row = useSlideSprite || useJumpSprite ? 0 : (useRunSprite ? Math.floor(frame / 3) : Math.floor(frame / 4));
