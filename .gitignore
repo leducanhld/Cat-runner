@@ -1,1 +1,8 @@
-node_modules/\nwww/\nios/\n.DS_Store\n*.xcuserstate\nDerivedData/\nbuild/\n.env\n
+node_modules/
+www/
+ios/
+.DS_Store
+*.xcuserstate
+DerivedData/
+build/
+.env
