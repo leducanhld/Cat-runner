@@ -524,190 +524,120 @@
                 ctx.save();
                 ctx.translate(this.x, this.y);
 
-                // Bóng mềm dưới chân mèo
+                const running = this.isGrounded && gameState === STATE.PLAYING;
+                const bounce = running ? Math.abs(Math.sin(this.animTimer * 1.15)) * 4 : 0;
+                const swing = running ? Math.sin(this.animTimer * 1.7) * 7 : 0;
+                const duck = this.isDucking && this.isGrounded;
+
                 const shadowScale = Math.max(0.4, 1 - (GROUND_Y - this.y) / 220);
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+                ctx.fillStyle = 'rgba(55, 30, 20, 0.17)';
                 ctx.beginPath();
-                ctx.ellipse(4, 2, 34 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.ellipse(5, 2, 48 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Nếu hình ảnh đính kèm đã tải thành công -> Vẽ ảnh kèm hoạt cảnh mượt mà
-                if (catImgLoaded) {
-                    const baseH = 68;
-                    const aspect = catImg.naturalWidth / (catImg.naturalHeight || 1);
-                    const baseW = baseH * aspect;
+                ctx.translate(0, duck ? -12 : -bounce);
+                if (this.crashed) ctx.rotate(-0.2);
+                if (duck) ctx.scale(1.12, 0.68);
+                else if (!this.isGrounded) ctx.rotate(Math.max(-0.12, Math.min(0.12, this.vy * 0.01)));
 
-                    let scaleX = 1;
-                    let scaleY = 1;
-                    let rotateAngle = 0;
-                    let offsetY = 0;
+                // Đuôi cong dài, vằn cam và chóp trắng
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#8C3B18'; ctx.lineWidth = 22;
+                ctx.beginPath(); ctx.moveTo(-30,-36);
+                ctx.bezierCurveTo(-70,-42,-67,-92,-91,-111);
+                ctx.bezierCurveTo(-110,-130,-130,-111,-116,-88); ctx.stroke();
+                ctx.strokeStyle = '#F49A25'; ctx.lineWidth = 16;
+                ctx.beginPath(); ctx.moveTo(-30,-36);
+                ctx.bezierCurveTo(-70,-42,-67,-92,-91,-111);
+                ctx.bezierCurveTo(-110,-130,-130,-111,-116,-88); ctx.stroke();
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.moveTo(-57,-55); ctx.quadraticCurveTo(-66,-67,-70,-79);
+                ctx.moveTo(-80,-91); ctx.quadraticCurveTo(-91,-104,-101,-106); ctx.stroke();
+                ctx.strokeStyle = '#FFF4E8'; ctx.lineWidth = 15;
+                ctx.beginPath(); ctx.moveTo(-119,-96); ctx.quadraticCurveTo(-130,-78,-111,-76); ctx.stroke();
 
-                    if (this.crashed) {
-                        // Va chạm: nghiêng ngửa choáng váng
-                        rotateAngle = -0.32 + Math.sin(frameCount * 0.15) * 0.05;
-                        offsetY = -4;
-                    } else if (this.isDucking && this.isGrounded) {
-                        // Cúi né: thu thấp người (squash)
-                        scaleX = 1.18;
-                        scaleY = 0.62;
-                        rotateAngle = 0.06;
-                        offsetY = 6;
-                    } else if (!this.isGrounded) {
-                        // Nhảy: vươn người và kéo giãn nhẹ (jump stretch)
-                        const stretch = Math.min(0.16, Math.abs(this.vy) * 0.012);
-                        scaleX = 0.94;
-                        scaleY = 1 + stretch;
-                        rotateAngle = Math.max(-0.28, Math.min(0.24, this.vy * 0.022));
-                        offsetY = -2;
-                    } else {
-                        // Chạy: nhún nhảy nhịp nhàng và nghiêng nhẹ (run bob & tilt)
-                        if (gameState === STATE.PLAYING) {
-                            const runWave = Math.sin(this.animTimer * 1.15);
-                            offsetY = -Math.abs(runWave) * 7;
-                            rotateAngle = runWave * 0.07;
-                            scaleX = 1 + Math.cos(this.animTimer * 2.3) * 0.03;
-                            scaleY = 1 - Math.cos(this.animTimer * 2.3) * 0.03;
-                        } else {
-                            // Ở menu: nhún thở nhẹ nhàng
-                            offsetY = -Math.abs(Math.sin(frameCount * 0.06)) * 3;
-                        }
-                    }
-
-                    ctx.save();
-                    ctx.translate(4, offsetY);
-                    ctx.rotate(rotateAngle);
-                    ctx.scale(scaleX, scaleY);
-                    ctx.drawImage(catImg, -baseW / 2, -baseH + 4, baseW, baseH);
+                // Bốn chân với bàn chân trắng
+                function drawPaw(x, y, offset) {
+                    ctx.save(); ctx.translate(x + offset, y);
+                    ctx.fillStyle = '#A34B1D';
+                    ctx.beginPath(); ctx.ellipse(0,0,13,18,-0.1,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#FFF5E9';
+                    ctx.beginPath(); ctx.ellipse(1,5,10,12,-0.1,0,Math.PI*2); ctx.fill();
                     ctx.restore();
+                }
+                drawPaw(-29,-5,-swing); drawPaw(12,-5,swing);
+                drawPaw(49,-5,swing); drawPaw(75,-5,-swing);
 
-                    // Hiệu ứng sao xoay quanh đầu khi va chạm
-                    if (this.crashed) {
-                        for (let i = 0; i < 3; i++) {
-                            const a = frameCount * 0.12 + (i * Math.PI * 2) / 3;
-                            const sx = 24 + Math.cos(a) * 20;
-                            const sy = -68 + Math.sin(a) * 7;
-                            drawStar(sx, sy, 6, '#FFD166');
-                        }
-                    }
+                // Thân cam mũm mĩm và bụng trắng
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.ellipse(2,-43,62,35,0,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F59A25';
+                ctx.beginPath(); ctx.ellipse(2,-45,58,31,0,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#FFF5E9';
+                ctx.beginPath(); ctx.ellipse(20,-25,39,15,-0.08,0,Math.PI*2); ctx.fill();
+
+                // Vằn trên lưng
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+                [[-31,-68,-24,-51],[-9,-75,-3,-54],[15,-75,20,-55],[39,-67,44,-49]].forEach(p => {
+                    ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.quadraticCurveTo(p[0]+5,p[1]+8,p[2],p[3]); ctx.stroke();
+                });
+
+                // Ngực trắng
+                ctx.fillStyle = '#FFF5E9';
+                ctx.beginPath(); ctx.moveTo(38,-61); ctx.quadraticCurveTo(59,-69,69,-48);
+                ctx.quadraticCurveTo(73,-24,52,-17); ctx.quadraticCurveTo(39,-31,38,-61); ctx.fill();
+
+                // Đầu lớn
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.ellipse(61,-91,44,41,0.06,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F69B25';
+                ctx.beginPath(); ctx.ellipse(61,-93,40,37,0.06,0,Math.PI*2); ctx.fill();
+
+                // Tai nhọn, lòng tai hồng
+                ctx.fillStyle = '#8E3D19';
+                ctx.beginPath(); ctx.moveTo(28,-116); ctx.quadraticCurveTo(17,-166,55,-139); ctx.lineTo(69,-119); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(76,-119); ctx.quadraticCurveTo(99,-169,105,-119); ctx.lineTo(99,-105); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#F69B25';
+                ctx.beginPath(); ctx.moveTo(35,-120); ctx.quadraticCurveTo(29,-151,53,-132); ctx.lineTo(62,-119); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(82,-119); ctx.quadraticCurveTo(96,-151,99,-117); ctx.lineTo(94,-111); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#F4A0A0';
+                ctx.beginPath(); ctx.moveTo(40,-123); ctx.lineTo(48,-137); ctx.lineTo(58,-122); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(85,-121); ctx.lineTo(95,-140); ctx.lineTo(95,-118); ctx.closePath(); ctx.fill();
+
+                // Vằn trán
+                ctx.strokeStyle = '#B85A1C'; ctx.lineWidth = 7;
+                ctx.beginPath(); ctx.moveTo(57,-125); ctx.quadraticCurveTo(62,-115,66,-108);
+                ctx.moveTo(76,-123); ctx.quadraticCurveTo(80,-113,82,-107); ctx.stroke();
+
+                // Mắt xanh lá to tròn
+                if (this.crashed) {
+                    ctx.strokeStyle = '#4A2C2A'; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(67,-103); ctx.lineTo(79,-91); ctx.moveTo(79,-103); ctx.lineTo(67,-91); ctx.stroke();
+                    for(let i=0;i<3;i++){const a=frameCount*.12+i*Math.PI*2/3;drawStar(64+Math.cos(a)*25,-139+Math.sin(a)*5,6,'#FFD166');}
                 } else {
-                    // Phương án dự phòng (Fallback Vector): Chú mèo cam vằn mắt xanh lá
-                    if (this.isDucking && this.isGrounded) {
-                        ctx.translate(0, -14);
-                        ctx.strokeStyle = '#FF9234';
-                        ctx.lineWidth = 9;
-                        ctx.lineCap = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(-24, 0);
-                        ctx.quadraticCurveTo(-40, -12 + Math.sin(this.animTimer * 2) * 5, -44, -2);
-                        ctx.stroke();
-
-                        ctx.fillStyle = '#FFA94D';
-                        ctx.beginPath();
-                        ctx.ellipse(0, 2, 34, 16, 0, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        ctx.fillStyle = '#FFFFFF';
-                        ctx.beginPath();
-                        ctx.ellipse(2, 9, 20, 7, 0, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        ctx.fillStyle = '#E8590C';
-                        for (let i = -1; i <= 1; i++) {
-                            ctx.beginPath();
-                            ctx.ellipse(i * 11 - 6, -10, 4, 5, 0.2, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-
-                        ctx.fillStyle = '#FFA94D';
-                        ctx.beginPath();
-                        ctx.ellipse(24, -1, 18, 15, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                        drawEar(16, -13, -0.5);
-                        drawEar(30, -13, 0.3);
-
-                        // Mắt xanh lá nhắm hờ
-                        ctx.strokeStyle = '#2B8A3E';
-                        ctx.lineWidth = 2.5;
-                        ctx.lineCap = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(22, -4); ctx.lineTo(27, -1); ctx.lineTo(22, 2);
-                        ctx.stroke();
-                        drawWhiskers(34, 2);
-                    } else {
-                        const bounce = this.isGrounded && gameState === STATE.PLAYING ? Math.abs(Math.sin(this.animTimer)) * 5 : 0;
-                        ctx.translate(0, -24 - bounce);
-
-                        if (!this.isGrounded) {
-                            const tilt = Math.max(-0.25, Math.min(0.25, this.vy * 0.02));
-                            ctx.rotate(tilt);
-                        }
-
-                        ctx.strokeStyle = '#FF9234';
-                        ctx.lineWidth = 9;
-                        ctx.lineCap = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(-20, 4);
-                        ctx.quadraticCurveTo(-38, -14 + Math.sin(this.animTimer * 1.5) * 6, -34, -28);
-                        ctx.stroke();
-
-                        const legSwing = this.isGrounded ? Math.sin(this.animTimer) * 9 : 8;
-                        ctx.fillStyle = '#FFFFFF';
-                        drawLeg(-12 - legSwing, 16);
-                        drawLeg(12 + legSwing, 16);
-
-                        ctx.fillStyle = '#FFA94D';
-                        ctx.beginPath();
-                        ctx.ellipse(0, 4, 24, 19, 0, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        ctx.fillStyle = '#FFFFFF';
-                        ctx.beginPath();
-                        ctx.ellipse(4, 11, 14, 10, 0, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        ctx.fillStyle = '#E8590C';
-                        ctx.beginPath(); ctx.roundRect(-12, -13, 6, 10, 3); ctx.fill();
-                        ctx.beginPath(); ctx.roundRect(-2, -14, 6, 11, 3); ctx.fill();
-
-                        ctx.fillStyle = '#FFFFFF';
-                        drawLeg(-8 + legSwing, 18);
-                        drawLeg(14 - legSwing, 18);
-
-                        ctx.fillStyle = '#FFA94D';
-                        ctx.beginPath();
-                        ctx.ellipse(16, -16, 20, 18, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                        drawEar(6, -30, -0.25);
-                        drawEar(23, -30, 0.25);
-
-                        if (this.crashed) {
-                            ctx.strokeStyle = '#4A2C2A';
-                            ctx.lineWidth = 2.5;
-                            ctx.beginPath();
-                            ctx.moveTo(14, -22); ctx.lineTo(20, -16);
-                            ctx.moveTo(20, -22); ctx.lineTo(14, -16);
-                            ctx.stroke();
-                            for (let i = 0; i < 3; i++) {
-                                const a = frameCount * 0.1 + (i * Math.PI * 2) / 3;
-                                drawStar(16 + Math.cos(a) * 18, -42 + Math.sin(a) * 6, 5, '#FFD166');
-                            }
-                        } else {
-                            // Mắt xanh lá to tròn
-                            ctx.fillStyle = '#FFFFFF';
-                            ctx.beginPath(); ctx.ellipse(21, -18, 5.5, 6.2, 0, 0, Math.PI * 2); ctx.fill();
-                            ctx.fillStyle = '#40C057';
-                            ctx.beginPath(); ctx.ellipse(22, -18, 4.2, 5, 0, 0, Math.PI * 2); ctx.fill();
-                            ctx.fillStyle = '#2B8A3E';
-                            ctx.beginPath(); ctx.ellipse(22.5, -18, 2.2, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-                            ctx.fillStyle = '#FFFFFF';
-                            ctx.beginPath(); ctx.arc(23.5, -20.5, 1.8, 0, Math.PI * 2); ctx.fill();
-                            ctx.fillStyle = '#FF8787';
-                            ctx.beginPath(); ctx.arc(28, -13, 2.2, 0, Math.PI * 2); ctx.fill();
-                        }
-                        drawWhiskers(31, -13);
-                    }
+                    ctx.fillStyle = '#FFFDF7'; ctx.beginPath(); ctx.ellipse(75,-94,12,17,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#58B957'; ctx.beginPath(); ctx.ellipse(77,-94,8,13,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#173D27'; ctx.beginPath(); ctx.ellipse(79,-94,4.5,9,-.08,0,Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(81,-102,4,0,Math.PI*2); ctx.fill();
                 }
 
+                // Mõm trắng, mũi hồng, miệng cười và ria
+                ctx.fillStyle = '#FFF8EF';
+                ctx.beginPath(); ctx.ellipse(84,-68,24,17,.08,0,Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(61,-68,18,14,-.1,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#F28D98';
+                ctx.beginPath(); ctx.moveTo(72,-76); ctx.quadraticCurveTo(80,-82,87,-76); ctx.quadraticCurveTo(80,-67,76,-71); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#713A2B'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(79,-68); ctx.quadraticCurveTo(76,-56,65,-58);
+                ctx.moveTo(79,-68); ctx.quadraticCurveTo(84,-55,94,-60); ctx.stroke();
+                ctx.fillStyle = '#F07D87'; ctx.beginPath(); ctx.ellipse(83,-58,8,10,.2,0,Math.PI*2); ctx.fill();
+                ctx.strokeStyle = '#FFF8EF'; ctx.lineWidth = 1.7;
+                ctx.beginPath();
+                ctx.moveTo(94,-69); ctx.lineTo(119,-76); ctx.moveTo(96,-63); ctx.lineTo(121,-62);
+                ctx.moveTo(57,-69); ctx.lineTo(35,-77); ctx.moveTo(56,-63); ctx.lineTo(34,-61); ctx.stroke();
+
+                ctx.restore();
                 ctx.restore();
             }
         };
