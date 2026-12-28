@@ -97,6 +97,77 @@
             #touchControls button { min-height:42px; padding:7px 10px; }
             #gameShell > .desktop-help { display:none; }
         }
+        /* Mobile browser viewport and compact overlays */
+        @media (max-width:640px) {
+            body {
+                justify-content:flex-start;
+                overflow-x:hidden;
+                overflow-y:auto;
+                min-height:100vh;
+                min-height:100dvh;
+                height:auto;
+                padding-top:max(12px,env(safe-area-inset-top));
+                padding-bottom:max(14px,env(safe-area-inset-bottom));
+            }
+            #gameShell {
+                height:auto;
+                min-height:0;
+                max-height:none;
+                margin-top:0;
+                margin-bottom:0;
+                justify-content:flex-start;
+                gap:clamp(10px,1.8vh,18px);
+            }
+            #gameFrame {
+                flex:0 0 auto;
+                height:auto;
+                aspect-ratio:16/9;
+                max-height:min(44dvh,390px);
+                min-height:260px;
+            }
+            #startOverlay { padding:10px; }
+            #startOverlay > div {
+                width:min(100%,390px);
+                max-height:calc(100% - 8px);
+                overflow-y:auto;
+                padding:clamp(12px,3vw,18px)!important;
+                border-width:3px;
+                border-radius:22px;
+            }
+            #startOverlay > div > div:first-child {
+                font-size:clamp(27px,7vw,36px);
+                line-height:1;
+                margin-bottom:4px;
+            }
+            #startOverlay h2 {
+                font-size:clamp(20px,5.5vw,27px);
+                line-height:1.15;
+                margin-bottom:6px;
+            }
+            #startOverlay p {
+                font-size:clamp(11px,3vw,14px);
+                line-height:1.35;
+                margin-bottom:10px;
+            }
+            #startBtn {
+                font-size:16px;
+                padding:10px 18px;
+                min-height:48px;
+            }
+            #startOverlay > div > div:last-child {
+                margin-top:8px;
+                gap:7px;
+                font-size:10px;
+            }
+            #touchControls { flex:0 0 auto; }
+        }
+        @media (max-height:700px) and (max-width:640px) {
+            #gameFrame { max-height:38dvh; min-height:220px; }
+            #gameShell { gap:8px; }
+            #touchControls button { min-height:46px; }
+            #startOverlay > div { padding:10px!important; }
+            #startOverlay > div > div:first-child { display:none; }
+        }
         @media (prefers-reduced-motion:reduce) {
             *,*::before,*::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; }
         }
